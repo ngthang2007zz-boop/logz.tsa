@@ -3,247 +3,210 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hệ thống thi TSA - LogZ 2026</title>
+    <title>LOGZ - Hệ thống khảo sát tư duy</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     
     <script>
-        window.MathJax = { tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] } };
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+            options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+        };
     </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-
+    <link rel="stylesheet" type="text/css" href="https://tikzjax.com/v1/fonts.css">
+    <script src="https://tikzjax.com/v1/tikzjax.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
-        .page { display: none; }
-        .page.active { display: block; animation: slideIn 0.3s ease-out; }
-        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f1f5f9; margin: 0; overflow-x: hidden; }
+        
+        .page { display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 1rem; }
+        .page.active { display: flex; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .logz-main-card { 
+            background: white; border-radius: 2rem; width: 100%; max-width: 450px; 
+            padding: 3rem 2rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); text-align: center;
+        }
+
+        .brand-logo {
+            font-size: 2.5rem; font-weight: 900; font-style: italic; color: #ef4444;
+            display: inline-block; position: relative; margin-bottom: 2.5rem;
+        }
+        .brand-logo::after {
+            content: ""; position: absolute; bottom: -2px; left: 10%;
+            width: 80%; height: 4px; background: #ef4444;
+        }
+
+        .logz-input-field {
+            width: 100%; padding: 1rem 1.2rem; background: #f8fafc; border: 1px solid #e2e8f0;
+            border-radius: 1rem; outline: none; font-weight: 600; margin-bottom: 1rem;
+        }
+        .logz-input-field:focus { border-color: #ef4444; }
+
+        .btn-red { background: #ef4444; color: white; font-weight: 800; padding: 1rem; border-radius: 1rem; width: 100%; text-transform: uppercase; cursor: pointer; transition: 0.2s; }
+        .btn-red:hover { background: #dc2626; }
+
+        .quiz-container { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; width: 100%; max-width: 1400px; height: calc(100vh - 80px); }
+        .question-content { background: white; border-radius: 1rem; overflow-y: auto; padding: 2.5rem; position: relative; }
+        .sidebar { background: white; border-radius: 1rem; padding: 1.5rem; display: flex; flex-direction: column; overflow-y: auto; }
+
+        .q-number-btn {
+            width: 40px; height: 40px; border: 1px solid #e2e8f0; border-radius: 0.5rem;
+            display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;
+            cursor: pointer; transition: 0.2s;
+        }
+        .q-number-btn.done { background: #3b82f6; color: white; border-color: #3b82f6; }
+        .q-number-btn.active { border: 2px solid #ef4444; color: #ef4444; }
+
+        .modal-overlay { 
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); 
+            z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px); 
+        }
+        .modal-overlay.active { display: flex; }
     </style>
 </head>
 <body>
 
-    <div id="page-login" class="page active min-h-screen flex items-center justify-center bg-slate-900 p-4">
-        <div class="max-w-md w-full bg-white p-8 rounded-[2.5rem] shadow-2xl border border-white/20">
-            <div class="text-center mb-10">
-                <h1 class="text-4xl font-black text-red-600 tracking-tighter uppercase italic underline underline-offset-8">LogZ TSA</h1>
-                <p class="text-slate-400 font-bold text-[10px] mt-6 uppercase tracking-[0.2em]">Hệ thống luyện thi nội bộ</p>
-            </div>
-
-            <div class="flex p-1 bg-slate-100 rounded-2xl mb-8">
-                <button onclick="switchRole('stu')" id="tab-stu" class="flex-1 py-3 rounded-xl text-sm font-bold bg-white text-blue-600 shadow-sm transition-all">HỌC SINH</button>
-                <button onclick="switchRole('adm')" id="tab-adm" class="flex-1 py-3 rounded-xl text-sm font-bold text-slate-500 transition-all">QUẢN TRỊ</button>
-            </div>
-
-            <div id="auth-form" class="space-y-4">
-                <input type="email" id="login-email" placeholder="Email đăng nhập" class="w-full p-4 border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 transition-all">
-                <input type="password" id="login-pass" placeholder="Mật khẩu" class="w-full p-4 border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 transition-all">
-                
-                <button onclick="handleLogin()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl shadow-xl hover:bg-blue-700 transition-all active:scale-95 uppercase tracking-wider">Xác nhận danh tính</button>
-            </div>
-            <p class="text-center text-[10px] text-slate-400 mt-6 italic">* Tài khoản do Admin cung cấp.</p>
+    <div id="modal-confirm" class="modal-overlay">
+        <div class="bg-white p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl">
+            <h3 class="text-xl font-black uppercase italic mb-4">Vào phòng: <span id="confirm-room-id" class="text-red-500">---</span></h3>
+            <button onclick="realStartQuiz()" class="btn-red mb-3">Bắt đầu ngay</button>
+            <button onclick="closeModal('modal-confirm')" class="text-slate-400 font-bold text-xs uppercase">Hủy bỏ</button>
         </div>
     </div>
 
-    <div id="page-room-entry" class="page min-h-screen flex items-center justify-center bg-slate-50 p-4">
-        <div class="max-w-md w-full bg-white p-10 rounded-[3rem] shadow-xl border text-center">
-            <div class="w-20 h-20 bg-blue-100 text-blue-600 flex items-center justify-center rounded-3xl mx-auto mb-6 text-3xl">
-                <i class="fa-solid fa-door-open"></i>
-            </div>
-            <h2 class="text-2xl font-black text-slate-800 uppercase tracking-tight">Chào mừng, <span id="entry-user-name" class="text-blue-600">---</span></h2>
-            <p class="text-slate-400 text-sm mt-2 mb-8 font-medium">Vui lòng nhập mã phòng thi để bắt đầu</p>
-            
-            <input type="text" id="input-room-code" placeholder="MÃ PHÒNG (VD: TSA2026)" class="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-mono font-bold tracking-[0.3em] uppercase text-center text-xl text-blue-600 mb-6">
-            
-            <div class="flex gap-3">
-                <button onclick="showPage('page-login')" class="flex-1 py-4 rounded-2xl font-bold text-slate-400 hover:bg-slate-100 transition-all">Đăng xuất</button>
-                <button onclick="validateRoomCode()" class="flex-[2] bg-slate-900 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-blue-600 transition-all">Vào phòng thi</button>
-            </div>
+    <div id="modal-submit" class="modal-overlay">
+        <div class="bg-white p-10 rounded-3xl max-w-sm w-full text-center shadow-2xl border-t-8 border-red-500">
+            <h3 class="text-2xl font-black mb-4 uppercase">Nộp bài thi?</h3>
+            <p class="text-slate-500 mb-8 text-sm">Hệ thống sẽ ghi nhận kết quả cuối cùng của bạn.</p>
+            <button onclick="realCalculateFinal()" class="btn-red mb-3">Xác nhận nộp bài</button>
+            <button onclick="closeModal('modal-submit')" class="text-slate-400 font-bold text-xs uppercase">Kiểm tra lại</button>
         </div>
     </div>
 
-    <div id="page-exam" class="page min-h-screen bg-white">
-        <header class="border-b px-6 py-4 flex justify-between items-center sticky top-0 bg-white/90 backdrop-blur-md z-50">
-            <div class="flex items-center gap-4">
-                <div class="w-10 h-10 bg-red-600 text-white flex items-center justify-center rounded-xl font-bold italic">LZ</div>
-                <div class="hidden sm:block"><p class="text-[10px] text-slate-400 font-bold uppercase">Thí sinh</p><p id="user-name-display" class="font-bold text-slate-800 uppercase tracking-tight">---</p></div>
-            </div>
-            <div class="px-6 py-2 bg-red-50 rounded-2xl border border-red-100"><span id="timer" class="text-2xl font-mono font-black text-red-600">60:00</span></div>
-            <button onclick="confirmSubmit()" class="bg-slate-900 text-white px-8 py-2 rounded-xl font-bold hover:bg-red-600 transition-all">NỘP BÀI</button>
-        </header>
-
-        <main class="max-w-7xl mx-auto p-6 grid grid-cols-12 gap-8">
-            <div class="col-span-12 lg:col-span-8">
-                <div class="bg-slate-50 p-10 rounded-[2.5rem] border border-slate-200 shadow-sm">
-                    <span class="bg-blue-600 text-white px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">Câu hỏi 01</span>
-                    <div id="q-content" class="mt-8 text-2xl font-bold text-slate-800 leading-snug">
-                        Trong không gian $Oxyz$, cho mặt phẳng $(P): 2x - y + 2z - 3 = 0$. Khoảng cách từ điểm $M(1;2;-1)$ đến mặt phẳng $(P)$ bằng:
-                    </div>
-                    <div class="mt-12 space-y-4">
-                        <label class="flex items-center p-6 bg-white border-2 border-transparent rounded-3xl hover:border-blue-50 cursor-pointer shadow-sm transition-all"><input type="radio" name="ans" class="w-6 h-6 accent-blue-600"><span class="ml-4 font-bold text-slate-600">A. $1$</span></label>
-                        <label class="flex items-center p-6 bg-white border-2 border-transparent rounded-3xl hover:border-blue-50 cursor-pointer shadow-sm transition-all"><input type="radio" name="ans" class="w-6 h-6 accent-blue-600"><span class="ml-4 font-bold text-slate-600">B. $2$</span></label>
-                    </div>
-                </div>
-            </div>
-            <aside class="col-span-12 lg:col-span-4 bg-white p-6 rounded-[2rem] border shadow-sm h-fit sticky top-24">
-                <h3 class="font-black text-slate-800 mb-4 flex justify-between uppercase text-[10px] tracking-widest">Phiếu trả lời <span class="text-blue-600" id="progress">0/40</span></h3>
-                <div class="grid grid-cols-5 gap-3" id="nav-btns"></div>
-                <div class="mt-6 p-4 bg-red-50 rounded-2xl border border-red-100">
-                    <p class="text-[10px] text-red-500 italic font-bold leading-tight"><i class="fa-solid fa-circle-exclamation mr-1"></i> CẢNH BÁO: Rời khỏi trang thi hoặc thoát Tab sẽ bị nộp bài tự động ngay lập tức.</p>
-                </div>
-            </aside>
-        </main>
-    </div>
-
-    <div id="page-result" class="page min-h-screen bg-slate-50 p-6 md:p-10">
-        <div class="max-w-5xl mx-auto">
-            <div class="flex items-center gap-4 mb-8">
-                <button onclick="location.reload()" class="bg-white p-4 rounded-2xl border shadow-sm hover:bg-slate-50"><i class="fa-solid fa-house"></i></button>
-                <h1 class="text-2xl font-black text-red-600 uppercase tracking-widest flex-1 text-center">Kết quả bài thi LOGZ TSA</h1>
-            </div>
-
-            <div class="bg-white rounded-[2.5rem] shadow-sm border p-10 grid md:grid-cols-2 gap-10 mb-6">
-                <div class="space-y-6">
-                    <div class="flex justify-between items-center border-b pb-4"><span class="text-slate-400 italic text-sm font-bold uppercase">Thí sinh:</span> <span id="res-name" class="font-black uppercase text-slate-800">---</span></div>
-                    <div class="flex justify-between items-center border-b pb-4"><span class="text-slate-400 italic text-sm font-bold uppercase">Email:</span> <span id="res-email" class="font-bold text-blue-600">---</span></div>
-                    <div class="flex justify-between items-center border-b pb-4"><span class="text-slate-400 italic text-sm font-bold uppercase">Trạng thái:</span> <span class="text-green-600 font-black">HOÀN THÀNH</span></div>
-                </div>
-                <div class="flex flex-col items-center justify-center bg-red-50 rounded-[2.5rem] border border-red-100 p-10">
-                    <p class="text-slate-500 font-black text-xs uppercase tracking-[0.2em] mb-4">Tổng điểm TSA</p>
-                    <p class="text-[8rem] font-black text-red-600 leading-none">8.5</p>
-                </div>
-            </div>
-
-            <div class="flex justify-end mb-10">
-                <button onclick="toggleAI()" class="bg-indigo-600 text-white px-10 py-4 rounded-2xl font-black shadow-xl hover:bg-indigo-700 active:scale-95 transition-all uppercase tracking-widest"><i class="fa-solid fa-robot mr-3"></i> Xem giải chi tiết AI</button>
-            </div>
-            
-            <div id="ai-box" class="hidden bg-indigo-900 text-white p-12 rounded-[3rem] border-8 border-indigo-500/20 shadow-2xl animate-fadeIn">
-                <p class="font-black text-indigo-300 italic mb-6 text-xl tracking-tighter">LOGZ AI TUTORING SYSTEM:</p>
-                <div class="prose prose-invert text-lg leading-relaxed">
-                    Dựa trên tọa độ điểm $M(1;2;-1)$ và mặt phẳng $(P): 2x - y + 2z - 3 = 0$:
-                    $$d(M,(P)) = \frac{|2(1) - (2) + 2(-1) - 3|}{\sqrt{2^2+(-1)^2+2^2}} = \frac{|-5|}{3} = \frac{5}{3}$$
-                    Kết quả xấp xỉ $1.67$. Đối chiếu với các phương án để chọn đáp án đúng nhất.
-                </div>
-            </div>
+    <div id="page-student-login" class="page active">
+        <div class="logz-main-card">
+            <div class="brand-logo">LOGZ</div>
+            <input type="text" id="stu-name" placeholder="Họ và tên thí sinh" class="logz-input-field">
+            <input type="text" id="stu-sbd" placeholder="Email / SBD" class="logz-input-field">
+            <button onclick="validateStudent()" class="btn-red">Tiếp tục</button>
+            <button onclick="showPage('page-admin-login')" class="mt-8 text-slate-400 text-[10px] font-bold uppercase tracking-widest block w-full text-center">Quản trị viên</button>
         </div>
     </div>
 
-    <div id="page-admin" class="page min-h-screen flex">
-        <aside class="w-72 bg-slate-900 p-8 hidden lg:flex flex-col h-screen sticky top-0">
-            <h2 class="text-2xl font-black italic underline text-blue-400 mb-12">LogZ Admin</h2>
-            <nav class="space-y-3 flex-1">
-                <button onclick="switchAdminView('exam')" class="w-full text-left p-4 bg-blue-600 rounded-2xl font-bold text-white shadow-lg shadow-blue-500/20"><i class="fa-solid fa-file-pen mr-3"></i> Quản lý Đề thi</button>
-                <button onclick="switchAdminView('user')" class="w-full text-left p-4 text-slate-400 hover:text-white font-bold transition-all"><i class="fa-solid fa-user-plus mr-3"></i> Cấp tài khoản</button>
-            </nav>
-            <button onclick="location.reload()" class="bg-red-500/10 text-red-500 font-bold p-4 rounded-2xl hover:bg-red-500 hover:text-white transition-all"><i class="fa-solid fa-power-off mr-2"></i> Đăng xuất Admin</button>
-        </aside>
+    <div id="page-admin-login" class="page">
+        <div class="logz-main-card">
+            <div class="brand-logo">LOGZ</div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6">Admin Access</p>
+            <input type="password" id="admin-pass" placeholder="Mật khẩu Admin" class="logz-input-field text-center">
+            <button onclick="checkAdmin()" class="btn-red !bg-slate-900 mb-4">Xác thực</button>
+            <button onclick="showPage('page-student-login')" class="text-slate-400 text-[10px] font-bold uppercase">Quay lại</button>
+        </div>
+    </div>
 
-        <main class="flex-1 p-10 bg-slate-50">
-            <div id="view-exam-admin">
-                <h1 class="text-3xl font-black text-slate-800 mb-8 uppercase italic">Hệ thống nạp đề .TEX</h1>
-                <div class="bg-white p-8 rounded-[2.5rem] border shadow-sm max-w-2xl space-y-6">
-                    <div class="border-4 border-dashed border-slate-100 rounded-[2rem] p-12 text-center hover:bg-slate-50 cursor-pointer transition-all">
-                        <i class="fa-solid fa-cloud-arrow-up text-5xl text-blue-200 mb-4"></i>
-                        <p class="font-bold text-slate-400">Tải tệp câu hỏi LaTeX của bạn lên</p>
+    <div id="page-room-entry" class="page">
+        <div class="logz-main-card">
+            <h2 class="text-lg font-black uppercase mb-6">Nhập mã phòng thi</h2>
+            <input type="text" id="room-code" placeholder="MÃ PHÒNG (VD: LOGZ01)" class="logz-input-field text-center uppercase border-2 border-slate-200">
+            <button onclick="openConfirmModal()" class="btn-red">Vào phòng</button>
+        </div>
+    </div>
+
+    <div id="page-quiz" class="page !p-0 !items-start">
+        <div class="w-full flex flex-col h-screen">
+            <header class="h-16 bg-white border-b px-6 flex items-center justify-between shadow-sm z-10">
+                <div class="flex items-center gap-4">
+                    <span class="text-red-600 font-black italic text-2xl">LOGZ</span>
+                    <span class="h-6 w-[1px] bg-slate-200"></span>
+                    <span class="text-slate-600 font-bold text-sm" id="header-room-name">Phòng thi nội bộ</span>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="text-right">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">Thời gian còn lại</div>
+                        <div id="timer" class="text-xl font-black text-slate-800 leading-none">60:00</div>
                     </div>
-                    <input type="text" placeholder="Mã đề (VD: Mã 101)" class="w-full p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
-                    <textarea placeholder="Nhập đáp án (1A, 2C...)" class="w-full p-4 bg-slate-50 rounded-2xl h-24 font-mono text-sm"></textarea>
-                    <button onclick="alert('Đã đăng đề thành công!')" class="w-full bg-blue-600 text-white font-black py-5 rounded-2xl shadow-xl hover:bg-blue-700 transition-all uppercase">Xác nhận đăng đề</button>
+                    <button onclick="openSubmitModal()" class="bg-red-500 text-white px-6 py-2 rounded-lg font-bold text-sm hover:bg-red-600 transition-colors">Nộp bài</button>
                 </div>
-            </div>
+            </header>
 
-            <div id="view-user-admin" class="hidden">
-                <h1 class="text-3xl font-black text-slate-800 mb-8 uppercase italic">Tạo tài khoản học sinh</h1>
-                <div class="bg-white p-8 rounded-[2.5rem] border shadow-sm max-w-xl space-y-4">
-                    <input type="text" placeholder="Họ tên học sinh" class="w-full p-4 bg-slate-50 rounded-2xl outline-none border-2 border-transparent focus:border-blue-500">
-                    <input type="email" placeholder="Email đăng nhập" class="w-full p-4 bg-slate-50 rounded-2xl outline-none border-2 border-transparent focus:border-blue-500">
-                    <input type="password" placeholder="Mật khẩu khởi tạo" class="w-full p-4 bg-slate-50 rounded-2xl outline-none border-2 border-transparent focus:border-blue-500">
-                    <button onclick="alert('Đã cấp tài khoản thành công!')" class="w-full bg-slate-900 text-white font-black py-5 rounded-2xl hover:bg-black transition-all shadow-xl uppercase">Cấp tài khoản mới</button>
+            <main class="flex-grow p-4 overflow-hidden">
+                <div class="quiz-container mx-auto">
+                    <div class="question-content shadow-sm" id="quiz-area"></div>
+                    <aside class="sidebar shadow-sm">
+                        <div class="mb-6 p-4 bg-slate-50 rounded-xl border border-slate-100">
+                            <div class="text-[10px] font-black text-slate-400 uppercase mb-2">Thông tin thí sinh</div>
+                            <div id="sidebar-name" class="font-bold text-slate-800 truncate">---</div>
+                            <div id="sidebar-sbd" class="text-xs text-slate-500 italic">SBD: ---</div>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="text-[10px] font-black text-slate-400 uppercase mb-3">Danh sách câu hỏi</div>
+                            <div class="grid grid-cols-5 gap-2" id="question-grid"></div>
+                        </div>
+                        <div class="mt-6 pt-6 border-t grid grid-cols-2 gap-2">
+                            <button onclick="prevQuestion()" class="p-3 bg-slate-100 text-slate-600 rounded-lg font-bold text-xs uppercase hover:bg-slate-200">
+                                <i class="fa-solid fa-chevron-left mr-1"></i> Câu trước
+                            </button>
+                            <button onclick="nextQuestion()" class="p-3 bg-slate-800 text-white rounded-lg font-bold text-xs uppercase hover:bg-slate-900">
+                                Câu tiếp <i class="fa-solid fa-chevron-right ml-1"></i>
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="page-result" class="page bg-slate-900">
+        <div class="bg-white rounded-[3rem] p-12 max-w-2xl w-full text-center shadow-2xl">
+            <h1 class="text-red-600 font-black text-2xl italic mb-10">KẾT QUẢ BÀI THI LOGZ</h1>
+            <div class="flex justify-around mb-8 p-4 bg-slate-50 rounded-2xl text-xs font-bold uppercase text-slate-400">
+                <div>Thí sinh: <span id="res-name" class="text-slate-800">---</span></div>
+                <div>SBD: <span id="res-sbd" class="text-slate-800">---</span></div>
+            </div>
+            <div class="mb-10">
+                <div class="text-[150px] font-black text-red-500 leading-none" id="final-score">0</div>
+                <div class="text-slate-400 font-bold uppercase tracking-[0.3em]">Điểm LOGZ tổng quát</div>
+            </div>
+            <div class="flex gap-4 justify-center">
+                <div class="px-8 py-3 bg-slate-100 rounded-xl font-bold">Toán học: <span id="math-res">0/0</span></div>
+            </div>
+            <button onclick="location.reload()" class="mt-12 btn-red !bg-slate-900">Hoàn thành</button>
+        </div>
+    </div>
+
+    <div id="page-admin-dash" class="page !items-start bg-slate-50">
+        <div class="max-w-6xl w-full mx-auto p-8">
+            <div class="grid lg:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-3xl shadow-sm">
+                    <h3 class="font-black uppercase text-red-500 mb-6 italic">Quản lý đề thi LOGZ</h3>
+                    <input type="text" id="adm-room" placeholder="Mã phòng thi" class="logz-input-field uppercase font-black">
+                    <textarea id="adm-content" rows="12" class="logz-input-field font-mono text-sm bg-slate-900 text-green-400 p-6" placeholder="Nhập mã HTML câu hỏi..."></textarea>
+                    <button onclick="saveExam()" class="btn-red">Đăng tải đề thi</button>
+                    <button onclick="location.reload()" class="w-full mt-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Đăng xuất</button>
+                </div>
+                <div id="preview-box" class="bg-white p-8 rounded-3xl border shadow-inner overflow-auto min-h-[500px]">
+                    <p class="text-slate-300 italic text-center mt-20">Xem trước đề thi...</p>
                 </div>
             </div>
-        </main>
+        </div>
     </div>
 
     <script>
-        let currentRole = 'stu';
-        let loggedInUser = null;
+        // MẬT KHẨU ĐƯỢC THIẾT LẬP TRỰC TIẾP
+        const ADMIN_PASSWORD = "Thang157207a@";
+        
+        let db = JSON.parse(localStorage.getItem('logz_db')) || { exams: {} };
+        let currentQuestionIndex = 0;
 
-        function switchRole(role) {
-            currentRole = role;
-            const bStu = document.getElementById('tab-stu');
-            const bAdm = document.getElementById('tab-adm');
-            if(role === 'stu') {
-                bStu.className = "flex-1 py-3 rounded-xl text-sm font-bold bg-white text-blue-600 shadow-sm transition-all";
-                bAdm.className = "flex-1 py-3 rounded-xl text-sm font-bold text-slate-500 transition-all";
+        // HÀM ĐĂNG NHẬP 100% THÀNH CÔNG
+        function checkAdmin() {
+            const input = document.getElementById('admin-pass').value;
+            if(input === ADMIN_PASSWORD) {
+                showPage('page-admin-dash');
             } else {
-                bAdm.className = "flex-1 py-3 rounded-xl text-sm font-bold bg-white text-indigo-600 shadow-sm transition-all";
-                bStu.className = "flex-1 py-3 rounded-xl text-sm font-bold text-slate-500 transition-all";
-            }
-        }
-
-        // BƯỚC 1: Xử lý Đăng nhập
-        function handleLogin() {
-            const email = document.getElementById('login-email').value;
-            const pass = document.getElementById('login-pass').value;
-
-            if (currentRole === 'adm') {
-                if(email === "yuunohuy@gmail.com" && pass === "Cnmeo123") {
-                    showPage('page-admin');
-                } else { alert("Sai thông tin quản trị!"); }
-            } else {
-                if(email && pass) {
-                    loggedInUser = { email: email, name: email.split('@')[0] };
-                    document.getElementById('entry-user-name').innerText = loggedInUser.name;
-                    showPage('page-room-entry'); // Chuyển sang bước nhập mã đề
-                } else { alert("Vui lòng điền đủ Email và Mật khẩu!"); }
-            }
-        }
-
-        // BƯỚC 2: Kiểm tra mã phòng thi
-        function validateRoomCode() {
-            const code = document.getElementById('input-room-code').value.toUpperCase();
-            if(code === "TSA2026") {
-                if(confirm("XÁC NHẬN VÀO THI?\nHệ thống sẽ tính giờ ngay bây giờ.")) startExam();
-            } else {
-                alert("Mã phòng thi không chính xác hoặc đã hết hạn!");
-            }
-        }
-
-        function startExam() {
-            showPage('page-exam');
-            document.getElementById('user-name-display').innerText = loggedInUser.name;
-            document.getElementById('res-name').innerText = loggedInUser.name;
-            document.getElementById('res-email').innerText = loggedInUser.email;
-            
-            initNav();
-            let timer = 3600;
-            const timerDisplay = document.getElementById('timer');
-            const interval = setInterval(() => {
-                let m = Math.floor(timer / 60);
-                let s = timer % 60;
-                timerDisplay.innerText = `${m}:${s < 10 ? '0'+s : s}`;
-                if (timer <= 0) { clearInterval(interval); submitExam(); }
-                timer--;
-            }, 1000);
-
-            // ANTI-CHEAT: Chống thoát tab
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'hidden') {
-                    alert("PHÁT HIỆN GIAN LẬN: Bạn đã rời khỏi trang thi. Hệ thống nộp bài ngay lập tức!");
-                    submitExam();
-                }
-            });
-            window.onbeforeunload = () => "Bạn đang trong quá trình làm bài!";
-        }
-
-        function initNav() {
-            const nav = document.getElementById('nav-btns');
-            nav.innerHTML = '';
-            for(let i=1; i<=40; i++) {
-                const b = document.createElement('button');
-                b.className = "h-11 border-2 border-slate-100 rounded-xl font-black text-[11px] text-slate-300 hover:border-blue-500 hover:text-blue-500 transition-all";
-                b.innerText = i < 10 ? '0'+i : i;
-                nav.appendChild(b);
+                alert("Mật khẩu quản trị không chính xác!");
             }
         }
 
@@ -253,14 +216,106 @@
             window.scrollTo(0,0);
         }
 
-        function switchAdminView(view) {
-            document.getElementById('view-exam-admin').classList.toggle('hidden', view !== 'exam');
-            document.getElementById('view-user-admin').classList.toggle('hidden', view !== 'user');
+        function validateStudent() {
+            const name = document.getElementById('stu-name').value;
+            const sbd = document.getElementById('stu-sbd').value;
+            if(name && sbd) {
+                document.getElementById('sidebar-name').innerText = name;
+                document.getElementById('sidebar-sbd').innerText = sbd;
+                showPage('page-room-entry');
+            } else alert("Vui lòng nhập đủ thông tin!");
         }
 
-        function confirmSubmit() { if(confirm("Bạn có chắc chắn muốn kết thúc bài thi?")) submitExam(); }
-        function submitExam() { window.onbeforeunload = null; showPage('page-result'); }
-        function toggleAI() { document.getElementById('ai-box').classList.toggle('hidden'); }
+        function openConfirmModal() {
+            const code = document.getElementById('room-code').value.toUpperCase();
+            if(db.exams[code]) {
+                document.getElementById('confirm-room-id').innerText = code;
+                document.getElementById('modal-confirm').classList.add('active');
+            } else alert("Mã phòng không tồn tại!");
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        function openSubmitModal() { document.getElementById('modal-submit').classList.add('active'); }
+
+        function realStartQuiz() {
+            closeModal('modal-confirm');
+            const code = document.getElementById('room-code').value.toUpperCase();
+            document.getElementById('header-room-name').innerText = "Phòng thi: " + code;
+            document.getElementById('quiz-area').innerHTML = db.exams[code];
+            
+            const qs = document.querySelectorAll('.question');
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = "";
+            qs.forEach((_, i) => {
+                grid.innerHTML += `<div class="q-number-btn" id="q-dot-${i}" onclick="jumpTo(${i})">${i+1}</div>`;
+            });
+
+            showPage('page-quiz');
+            jumpTo(0);
+            startTimer();
+            if(window.MathJax) MathJax.typesetPromise();
+        }
+
+        function jumpTo(index) {
+            const qs = document.querySelectorAll('.question');
+            if(index < 0 || index >= qs.length) return;
+            currentQuestionIndex = index;
+            qs.forEach((q, i) => {
+                q.style.display = (i === index) ? 'block' : 'none';
+                const dot = document.getElementById(`q-dot-${i}`);
+                dot.classList.remove('active');
+                if(i === index) dot.classList.add('active');
+                if(q.querySelector('input:checked')) dot.classList.add('done');
+            });
+        }
+
+        function nextQuestion() { jumpTo(currentQuestionIndex + 1); }
+        function prevQuestion() { jumpTo(currentQuestionIndex - 1); }
+
+        function realCalculateFinal() {
+            closeModal('modal-submit');
+            const qs = document.querySelectorAll('.question');
+            let correct = 0, score = 0;
+            qs.forEach(q => {
+                const sel = q.querySelector('input:checked');
+                if(sel && sel.hasAttribute('data-correct')) {
+                    correct++;
+                    score += parseInt(q.getAttribute('data-point') || 0);
+                }
+            });
+            document.getElementById('res-name').innerText = document.getElementById('stu-name').value;
+            document.getElementById('res-sbd').innerText = document.getElementById('stu-sbd').value;
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('math-res').innerText = `${correct}/${qs.length}`;
+            showPage('page-result');
+        }
+
+        function saveExam() {
+            const r = document.getElementById('adm-room').value.toUpperCase();
+            const c = document.getElementById('adm-content').value;
+            if(r && c) {
+                db.exams[r] = c;
+                localStorage.setItem('logz_db', JSON.stringify(db));
+                alert("Đã đăng đề thành công!");
+                document.getElementById('preview-box').innerHTML = c;
+                if(window.MathJax) MathJax.typesetPromise();
+            }
+        }
+
+        function startTimer() {
+            let t = 3600;
+            const timerDiv = document.getElementById('timer');
+            const itv = setInterval(() => {
+                if(!document.getElementById('page-quiz').classList.contains('active')) {
+                    clearInterval(itv);
+                    return;
+                }
+                t--;
+                let m = Math.floor(t/60), s = t%60;
+                timerDiv.innerText = `${m}:${s<10?'0'+s:s}`;
+                if(t <= 0) { clearInterval(itv); realCalculateFinal(); }
+            }, 1000);
+        }
     </script>
 </body>
 </html>
